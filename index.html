@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مطعم بيتزا هاوس | المنيو الذكية QR</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              maroon: '#7f1d1d',
+              maroonDark: '#5c1212',
+              gold: '#d97706',
+              goldLight: '#f59e0b',
+              cream: '#fffbeb',
+              creamDark: '#fef3c7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #fffbeb;
+      color: #3f1414;
+      overflow-x: hidden;
+    }
+
+    .pattern-bg {
+      background-image:
+        radial-gradient(circle at 12px 12px, rgba(217, 119, 6, 0.12) 2px, transparent 0),
+        radial-gradient(circle at 36px 36px, rgba(127, 29, 29, 0.05) 2px, transparent 0);
+      background-size: 48px 48px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #qrPrintArea, #qrPrintArea * {
+        visibility: visible !important;
+      }
+      #qrPrintArea {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: 100%;
+        max-width: 460px;
+        height: fit-content;
+        box-shadow: none !important;
+        border: 3px solid #d97706 !important;
+      }
+    }
+  </style>
+</head>
+<body class="pattern-bg min-h-screen flex flex-col font-sans">
+
+  <!-- Toast Notification (No alert() used) -->
+  <div id="toastBox" class="fixed top-5 left-1/2 -translate-x-1/2 z-[120] hidden transition-all duration-300 w-[92%] max-w-sm pointer-events-none">
+    <div class="bg-[#5c1212] text-[#fffbeb] border-2 border-[#d97706] px-5 py-3 rounded-2xl shadow-2xl flex items-center justify-center gap-2.5 text-sm font-bold text-center">
+      <span id="toastIcon">✅</span>
+      <span id="toastText">تمت العملية بنجاح</span>
+    </div>
+  </div>
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-40 bg-[#7f1d1d]/95 backdrop-blur-md text-[#fffbeb] border-b-2 border-[#d97706] shadow-xl">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#f59e0b] to-[#d97706] p-0.5 shrink-0 shadow-lg">
+          <div class="w-full h-full rounded-[14px] bg-[#5c1212] flex flex-col items-center justify-center leading-none">
+            <span class="text-xl sm:text-2xl">🍕</span>
+            <span class="text-[9px] font-black text-[#f59e0b] tracking-wider mt-0.5">HAUS</span>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-xl font-black text-[#fffbeb] truncate">مطعم بيتزا هاوس</h1>
+            <span class="text-[10px] sm:text-xs bg-[#d97706]/25 text-[#fef3c7] border border-[#f59e0b]/50 px-2 py-0.5 rounded-full font-bold">منيو ذكية</span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-[#fef3c7]/90 truncate">PIZZA HOUSE • FAST FOOD</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="openQrBtn" type="button" class="flex items-center gap-1.5 bg-[#fef3c7] hover:bg-white text-[#7f1d1d] font-extrabold text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#d97706] shadow transition active:scale-95">
+          <span>📱</span>
+          <span class="hidden sm:inline">QR المنيو</span>
+        </button>
+
+        <button id="openCartBtn" type="button" class="relative flex items-center gap-1.5 bg-gradient-to-l from-[#d97706] to-[#f59e0b] hover:from-[#f59e0b] hover:to-[#d97706] text-[#3f1414] font-black text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-lg transition active:scale-95">
+          <span>🛒</span>
+          <span class="hidden sm:inline">السلة</span>
+          <span id="cartBadge" class="bg-[#5c1212] text-[#fef3c7] text-xs font-black min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="max-w-6xl w-full mx-auto px-3 sm:px-6 pt-5 pb-3">
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#5c1212] via-[#7f1d1d] to-[#991b1b] text-[#fffbeb] p-5 sm:p-8 border-2 border-[#d97706]/80 shadow-2xl">
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+        <div class="lg:col-span-7 space-y-2.5">
+          <div class="inline-flex items-center gap-2 bg-black/25 border border-[#f59e0b]/40 px-3 py-1 rounded-full text-xs text-[#fef3c7] font-bold">
+            <span>⚡</span>
+            <span>الطلب المباشر عبر واتساب — أسعار بالدينار العراقي</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-black leading-tight">
+            أهلاً بكم في <span class="text-[#f59e0b]">بيتزا هاوس</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-[#fef3c7]/95 leading-relaxed">
+            تصفح القائمة الكاملة، اختر وجباتك المفضلة وحدد أنواع المقبلات التي ترغب بها، ثم أدخل رقم هاتفك داخل السلة وأرسل طلبك مباشرة عبر واتساب.
+          </p>
+          <div class="pt-1 text-xs">
+            <span class="inline-block bg-white/10 border border-white/20 px-3 py-1.5 rounded-xl leading-relaxed">
+              📍 العنوان: بابل - مدينة القاسم - شارع الجمعية - مقابل شارع الامام - مجاور اسواق نازك
+            </span>
+          </div>
+        </div>
+
+        <!-- Direct Contact Buttons -->
+        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+          <a href="https://wa.me/9647712921521" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-3 rounded-2xl border border-emerald-300/40 shadow-lg transition active:scale-[0.99]">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">💬</span>
+              <div>
+                <div class="text-[11px] text-emerald-100 font-semibold">اتصال + واتساب</div>
+                <div class="text-sm sm:text-base font-black text-right" dir="ltr">07712921521</div>
+              </div>
+            </div>
+            <span class="text-xs bg-white/20 px-2.5 py-1 rounded-lg font-bold">واتساب</span>
+          </a>
+
+          <a href="tel:07808764172" class="flex items-center justify-between bg-[#fef3c7] hover:bg-white text-[#7f1d1d] px-4 py-3 rounded-2xl border border-[#d97706] shadow-lg transition active:scale-[0.99]">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">📞</span>
+              <div>
+                <div class="text-[11px] text-[#7f1d1d]/80 font-bold">اتصال فقط</div>
+                <div class="text-sm sm:text-base font-black text-right" dir="ltr">07808764172</div>
+              </div>
+            </div>
+            <span class="text-xs bg-[#7f1d1d] text-[#fef3c7] px-2.5 py-1 rounded-lg font-bold">اتصال</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sticky Search & Category Filter Bar -->
+  <section class="sticky top-[72px] sm:top-[80px] z-30 bg-[#fffbeb]/95 backdrop-blur-md border-b border-[#d97706]/40 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 space-y-3">
+      <div class="relative">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="ابحث عن بيتزا، كنتاكي، شاورما، بركر، لحم بعجين، مقبلات..."
+          class="w-full bg-white text-[#7f1d1d] placeholder:text-stone-400 border-2 border-[#fef3c7] focus:border-[#7f1d1d] rounded-2xl pr-11 pl-14 py-2.5 text-sm font-semibold outline-none transition shadow-inner"
+        />
+        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-lg pointer-events-none">🔍</span>
+        <button id="clearSearchBtn" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-xs bg-[#fef3c7] hover:bg-[#fde68a] text-[#7f1d1d] px-2.5 py-1 rounded-lg font-bold">
+          مسح
+        </button>
+      </div>
+
+      <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Menu Container -->
+  <main class="max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 flex-1">
+    <div class="flex items-center justify-between mb-5 flex-wrap gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-7 rounded-full bg-gradient-to-b from-[#7f1d1d] to-[#d97706]"></span>
+        <h3 id="currentSectionTitle" class="text-xl sm:text-2xl font-black text-[#7f1d1d]">جميع الأقسام</h3>
+      </div>
+      <span id="resultsCount" class="text-xs sm:text-sm font-bold text-[#7f1d1d] bg-[#fef3c7] border border-[#d97706]/40 px-3 py-1 rounded-full"></span>
+    </div>
+
+    <div id="menuContainer" class="space-y-8">
+      <!-- Populated by JS -->
+    </div>
+
+    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-3xl border-2 border-dashed border-[#d97706]/50">
+      <div class="text-5xl mb-3">🍽️</div>
+      <h4 class="text-lg font-black text-[#7f1d1d] mb-1">لا توجد أصناف مطابقة للبحث</h4>
+      <p class="text-sm text-stone-500 mb-4">جرب كلمة أخرى أو ارجع إلى جميع الأقسام</p>
+      <button id="resetFiltersBtn" type="button" class="bg-[#7f1d1d] hover:bg-[#5c1212] text-[#fffbeb] font-bold px-5 py-2.5 rounded-xl text-sm transition">
+        عرض كل المنيو
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-[#5c1212] text-[#fef3c7] border-t-4 border-[#d97706] mt-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+      <div>
+        <h4 class="text-lg font-black text-[#f59e0b] mb-2">مطعم بيتزا هاوس</h4>
+        <p class="text-[#fffbeb]/90 leading-relaxed">
+          PIZZA HOUSE • FAST FOOD — نقدم لكم البيتزا، الكنتاكي المقرمش، الكرسبي والريزو، الشاورما، البركر، اللحم بعجين، والمقبلات الطازجة.
+        </p>
+      </div>
+      <div>
+        <h4 class="text-base font-extrabold text-[#f59e0b] mb-2">العنوان</h4>
+        <p class="text-[#fffbeb]/90 leading-relaxed">
+          بابل - مدينة القاسم - شارع الجمعية - مقابل شارع الامام - مجاور اسواق نازك
+        </p>
+      </div>
+      <div>
+        <h4 class="text-base font-extrabold text-[#f59e0b] mb-2">أرقام الطلب المباشر</h4>
+        <div class="space-y-1.5">
+          <div>💬 اتصال + واتساب: <a href="https://wa.me/9647712921521" target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-300 hover:underline" dir="ltr">07712921521</a></div>
+          <div>📞 اتصال فقط: <a href="tel:07808764172" class="font-bold text-[#f59e0b] hover:underline" dir="ltr">07808764172</a></div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-black/25 text-center py-3 text-xs text-[#fef3c7]/80">
+      منيو إلكترونية ذكية QR — جميع الأسعار بالدينار العراقي (د.ع)
+    </div>
+  </footer>
+
+  <!-- Floating Mobile Cart Bar -->
+  <div id="floatingCartBar" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 z-40 hidden">
+    <button id="floatingCartBtn" type="button" class="w-full sm:w-auto sm:min-w-[330px] flex items-center justify-between gap-4 bg-[#7f1d1d] hover:bg-[#5c1212] text-[#fffbeb] border-2 border-[#f59e0b] px-5 py-3.5 rounded-2xl shadow-2xl transition active:scale-[0.98]">
+      <div class="flex items-center gap-2.5">
+        <span class="bg-[#d97706] text-white font-black w-7 h-7 rounded-xl flex items-center justify-center text-sm" id="floatingCount">0</span>
+        <span class="font-extrabold text-sm">إتمام الطلب / السلة</span>
+      </div>
+      <div class="font-black text-[#fef3c7] text-sm sm:text-base" id="floatingTotal">0 د.ع</div>
+    </button>
+  </div>
+
+  <!-- Shopping Cart Drawer -->
+  <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+    <div id="cartBackdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+    <aside class="relative mr-auto h-full w-full max-w-md bg-[#fffbeb] text-[#3f1414] shadow-2xl flex flex-col border-r-4 border-[#d97706]">
+      <!-- Drawer Header -->
+      <div class="bg-[#7f1d1d] text-[#fffbeb] px-5 py-4 flex items-center justify-between border-b border-[#d97706] shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🛒</span>
+          <h3 class="text-lg font-black">سلة الطلبات</h3>
+        </div>
+        <button id="closeCartBtn" type="button" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold text-lg">✕</button>
+      </div>
+
+      <!-- Scrollable Content -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Cart Items -->
+        <div id="cartItemsList" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Customer Details -->
+        <div class="bg-white rounded-2xl border border-[#fef3c7] p-3.5 space-y-3 shadow-sm">
+          <h4 class="text-xs font-black text-[#7f1d1d] flex items-center gap-1.5">
+            <span>👤</span>
+            <span>بيانات الزبون</span>
+          </h4>
+
+          <div>
+            <label for="customerPhone" class="block text-[11px] font-bold text-[#7f1d1d] mb-1">
+              رقم هاتف الزبون <span class="text-red-600 font-black">* (مطلوب)</span>
+            </label>
+            <input
+              id="customerPhone"
+              type="tel"
+              inputmode="tel"
+              dir="ltr"
+              placeholder="07XXXXXXXXX"
+              class="w-full bg-[#fffbeb] border-2 border-[#fde68a] focus:border-[#7f1d1d] rounded-xl px-3 py-2 text-xs font-bold outline-none text-right placeholder:text-stone-400"
+            />
+            <p id="phoneError" class="hidden text-[11px] text-red-600 font-bold mt-1">
+              ⚠️ يرجى إدخال رقم هاتف صحيح (مثال: 07701234567)
+            </p>
+          </div>
+
+          <div>
+            <label for="customerName" class="block text-[11px] font-bold text-stone-600 mb-1">اسم الزبون (اختياري)</label>
+            <input
+              id="customerName"
+              type="text"
+              placeholder="اكتب اسمك هنا..."
+              class="w-full bg-[#fffbeb] border border-[#fde68a] focus:border-[#7f1d1d] rounded-xl px-3 py-2 text-xs font-semibold outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="orderAddressNotes" class="block text-[11px] font-bold text-stone-600 mb-1">العنوان / ملاحظات (اختياري)</label>
+            <textarea
+              id="orderAddressNotes"
+              rows="2"
+              placeholder="مثال: القاسم - قرب أسواق نازك، بدون شطة..."
+              class="w-full bg-[#fffbeb] border border-[#fde68a] focus:border-[#7f1d1d] rounded-xl px-3 py-2 text-xs font-semibold outline-none resize-none"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drawer Sticky Footer (NO Delivery Fee) -->
+      <div class="border-t-2 border-[#d97706]/50 bg-[#fef3c7] p-4 space-y-2.5 shrink-0">
+        <div class="flex items-center justify-between text-base font-black text-[#7f1d1d]">
+          <span>المجموع الكلي:</span>
+          <span id="cartGrandTotal">0 د.ع</span>
+        </div>
+
+        <button id="sendWhatsappBtn" type="button" class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black py-3 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.98]">
+          <span>💬</span>
+          <span>إرسال الطلب عبر واتساب</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="copyOrderBtn" type="button" class="bg-[#d97706] hover:bg-[#b45309] disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <span>📋</span>
+            <span>نسخ نص الطلب</span>
+          </button>
+
+          <button id="clearCartBtn" type="button" class="bg-white hover:bg-red-50 text-red-700 border border-red-200 font-bold py-2.5 rounded-xl text-xs transition">
+            🗑️ تفريغ السلة
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Interactive Appetizer (المقبلات) Selection Modal -->
+  <div id="mezzeModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-3 sm:p-6">
+    <div id="mezzeBackdrop" class="absolute inset-0 bg-black/65 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full max-w-md bg-[#fffbeb] rounded-3xl border-2 border-[#d97706] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-[#7f1d1d] text-[#fffbeb] px-5 py-4 flex items-center justify-between border-b border-[#d97706]">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🥗</span>
+          <div>
+            <h3 id="mezzeModalTitle" class="text-base sm:text-lg font-black">اختر أنواع المقبلات</h3>
+            <p id="mezzeModalSubtitle" class="text-[11px] text-[#fef3c7] font-bold"></p>
+          </div>
+        </div>
+        <button id="closeMezzeBtn" type="button" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold text-lg">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between bg-[#fef3c7] border border-[#d97706]/50 px-4 py-2.5 rounded-2xl">
+          <span class="text-xs font-extrabold text-[#7f1d1d]">حالة الاختيار:</span>
+          <span id="mezzeCounterBadge" class="text-xs font-black bg-[#7f1d1d] text-[#fef3c7] px-3 py-1 rounded-full">
+            تم اختيار 0 من 2
+          </span>
+        </div>
+
+        <div id="mezzeOptionsGrid" class="grid grid-cols-2 gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="p-4 bg-[#fef3c7] border-t border-[#d97706]/50 flex items-center gap-2.5">
+        <button id="confirmMezzeBtn" type="button" disabled class="flex-1 bg-[#7f1d1d] hover:bg-[#5c1212] disabled:opacity-40 disabled:cursor-not-allowed text-[#fef3c7] font-black py-3 rounded-2xl text-sm shadow-lg transition active:scale-[0.98]">
+          ✅ إضافة للسلة
+        </button>
+        <button id="cancelMezzeBtn" type="button" class="bg-white hover:bg-stone-100 text-[#7f1d1d] border border-[#d97706]/40 font-bold px-4 py-3 rounded-2xl text-sm transition">
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Code Modal -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6">
+    <div id="qrBackdrop" class="absolute inset-0 bg-black/65 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full max-w-lg bg-[#fffbeb] rounded-3xl border-2 border-[#d97706] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-[#7f1d1d] text-[#fffbeb] px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📱</span>
+          <h3 class="text-base sm:text-lg font-black">رمز QR للمنيو الذكية</h3>
+        </div>
+        <button id="closeQrBtn" type="button" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold text-lg">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div>
+          <label for="qrUrlInput" class="block text-xs font-extrabold text-[#7f1d1d] mb-1.5">
+            رابط المنيو (يمكنك تغييره إلى رابط الاستضافة الخاص بالمطعم):
+          </label>
+          <div class="flex gap-2">
+            <input id="qrUrlInput" type="url" dir="ltr" class="flex-1 bg-white border-2 border-[#fde68a] focus:border-[#7f1d1d] rounded-xl px-3 py-2 text-xs font-semibold outline-none text-left" />
+            <button id="updateQrBtn" type="button" class="bg-[#7f1d1d] hover:bg-[#5c1212] text-[#fffbeb] font-bold px-4 py-2 rounded-xl text-xs shrink-0 transition">
+              تحديث
+            </button>
+          </div>
+        </div>
+
+        <div id="qrPrintArea" class="bg-white rounded-3xl border-2 border-[#d97706] p-6 text-center shadow-md space-y-3">
+          <div class="inline-block bg-[#7f1d1d] text-[#fef3c7] text-xs font-black px-3 py-1 rounded-full">
+            PIZZA HOUSE • FAST FOOD
+          </div>
+          <h4 class="text-2xl font-black text-[#7f1d1d]">مطعم بيتزا هاوس</h4>
+          <p class="text-xs font-bold text-stone-600">امسح الكود لتصفح المنيو الذكية والطلب المباشر</p>
+
+          <div class="flex justify-center py-2">
+            <div id="qrcodeCanvas" class="p-3 bg-white rounded-2xl border border-[#fef3c7] shadow-inner"></div>
+          </div>
+
+          <div class="text-[11px] text-[#7f1d1d] font-bold space-y-0.5">
+            <div>📍 بابل - مدينة القاسم - شارع الجمعية - مجاور اسواق نازك</div>
+            <div>💬 واتساب: 07712921521 | 📞 اتصال: 07808764172</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="downloadQrBtn" type="button" class="bg-[#d97706] hover:bg-[#b45309] text-white font-black py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <span>⬇️</span>
+            <span>تحميل QR</span>
+          </button>
+          <button id="printQrBtn" type="button" class="bg-[#7f1d1d] hover:bg-[#5c1212] text-[#fffbeb] font-black py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <span>🖨️</span>
+            <span>طباعة ستاند الطاولة</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Complete Menu Data for مطعم بيتزا هاوس
+     * Exact prices in Iraqi Dinars (د.ع)
+     */
+    const MENU_CATEGORIES = [
+      {
+        id: 'pizza',
+        name: 'البيتزا',
+        icon: '🍕',
+        subtitle: 'قسم البيتزا — عجينة طازجة ومكونات غنية',
+        items: [
+          { id: 'pz-stuffed-lg', name: 'بيتزا محشوة الأطراف كبير', price: 12000, tag: 'الأكثر طلباً' },
+          { id: 'pz-stuffed-md', name: 'بيتزا محشوة الأطراف وسط', price: 9000 },
+          { id: 'pz-4seasons-lg', name: 'بيتزا الفصول الأربعة كبير', price: 10000 },
+          { id: 'pz-4seasons-md', name: 'بيتزا الفصول الأربعة وسط', price: 8000 },
+          { id: 'pz-veg-md', name: 'بيتزا خضار وسط', price: 7000 },
+          { id: 'pz-lg', name: 'بيتزا الحجم الكبير', price: 10000 },
+          { id: 'pz-md', name: 'بيتزا حجم وسط', price: 8000 },
+          { id: 'pz-sm', name: 'بيتزا حجم صغير', price: 6000 },
+          { id: 'pz-veg-lg', name: 'بيتزا خضار كبير', price: 9000 },
+          { id: 'pz-veg-sm', name: 'بيتزا خضار صغير', price: 5000 }
+        ]
+      },
+      {
+        id: 'kfc',
+        name: 'الكنتاكي المقرمش',
+        icon: '🍗',
+        subtitle: 'قسم الكنتاكي المقرمش — قرمشة ذهبية لا تقاوم',
+        items: [
+          { id: 'kfc-2', name: 'قطعتين كنتاكي', price: 3500 },
+          { id: 'kfc-3', name: 'ثلاث قطع كنتاكي', price: 5000 },
+          { id: 'kfc-4', name: 'أربع قطع كنتاكي', price: 7000, tag: 'مميز' },
+          { id: 'kfc-5', name: 'خمس قطع كنتاكي', price: 9000 },
+          { id: 'kfc-1kg', name: 'كيلو كنتاكي', price: 15000, tag: 'عائلي' }
+        ]
+      },
+      {
+        id: 'crispy-rizzo',
+        name: 'الكرسبي والريزو',
+        icon: '🍤',
+        subtitle: 'قسم الكرسبي والريزو — ستربس، تويستر، فلر وزنجر',
+        items: [
+          { id: 'cr-strips-4', name: 'وجبة ستربس (4 قطع)', price: 6000, tag: 'الأكثر طلباً' },
+          { id: 'cr-strips-2', name: 'نصف وجبة ستربس (قطعتين)', price: 3000 },
+          { id: 'cr-rizzo-strips', name: 'ريزو ستربس', price: 4000 },
+          { id: 'cr-rizzo-chicken', name: 'ريزو شاورما دجاج', price: 4000 },
+          { id: 'cr-rizzo-meat', name: 'ريزو شاورما لحم', price: 4000 },
+          { id: 'cr-twister', name: 'صاج تويستر', price: 3000 },
+          { id: 'cr-filler', name: 'سندويش فلر', price: 2500 },
+          { id: 'cr-zinger', name: 'سندويش زنجر', price: 2500 }
+        ]
+      },
+      {
+        id: 'shawarma',
+        name: 'الشاورما',
+        icon: '🌯',
+        subtitle: 'قسم الشاورما — لحم ودجاج، صاج إيطالي ووجبات',
+        items: [
+          { id: 'sh-meat-1kg', name: 'كيلو شاورما لحم', price: 24000, tag: 'وليمة' },
+          { id: 'sh-chicken-1kg', name: 'كيلو شاورما دجاج', price: 20000, tag: 'عائلي' },
+          { id: 'sh-meat-500g', name: 'نصف كيلو شاورما لحم', price: 12000 },
+          { id: 'sh-chicken-500g', name: 'نصف كيلو شاورما دجاج', price: 10000 },
+          { id: 'sh-meat-meal', name: 'وجبة شاورما لحم', price: 5000 },
+          { id: 'sh-chicken-meal', name: 'وجبة شاورما دجاج', price: 5000 },
+          { id: 'sh-italian-meat', name: 'صاج إيطالي لحم', price: 5000 },
+          { id: 'sh-italian-chicken', name: 'صاج إيطالي دجاج', price: 5000 },
+          { id: 'sh-saj-meat', name: 'صاج شاورما لحم', price: 3000 },
+          { id: 'sh-saj-chicken', name: 'صاج شاورما دجاج', price: 3000 },
+          { id: 'sh-sand-meat', name: 'سندويش شاورما لحم', price: 2000 },
+          { id: 'sh-sand-chicken', name: 'سندويش شاورما دجاج', price: 2000 }
+        ]
+      },
+      {
+        id: 'burger-meals',
+        name: 'البركر والوجبات',
+        icon: '🍔',
+        subtitle: 'قسم البركر والوجبات — فاهيتا، بانيه، فلافل وفنكر',
+        items: [
+          { id: 'bg-meat-double', name: 'بركر لحم دبل', price: 3500, tag: 'الأكثر طلباً' },
+          { id: 'bg-chicken-double', name: 'بركر دجاج دبل', price: 3500 },
+          { id: 'bg-meat-cheese', name: 'بركر لحم بالجبن', price: 2500 },
+          { id: 'bg-chicken-cheese', name: 'بركر دجاج بالجبن', price: 2500 },
+          { id: 'bg-meat-spicy', name: 'بركر لحم سبايسي', price: 2500 },
+          { id: 'bg-chicken-spicy', name: 'بركر دجاج سبايسي', price: 2500 },
+          { id: 'bg-fajita-meat', name: 'وجبة فاهيتا لحم', price: 5000 },
+          { id: 'bg-fajita-chicken', name: 'وجبة فاهيتا دجاج', price: 5000 },
+          { id: 'bg-pane-chicken', name: 'وجبة بانيه دجاج', price: 5000 },
+          { id: 'bg-falafel-meal', name: 'وجبة فلافل', price: 2000 },
+          { id: 'bg-fries-meal', name: 'وجبة فنكر', price: 2000 },
+          { id: 'bg-falafel-saj', name: 'صاج فلافل', price: 1000 },
+          { id: 'bg-fries-cup', name: 'قدح فنكر', price: 1000 }
+        ]
+      },
+      {
+        id: 'lahm-baajin',
+        name: 'اللحم بعجين',
+        icon: '🫓',
+        subtitle: 'قسم اللحم بعجين — عادي، بالجبن، سبايسي ودبل',
+        items: [
+          { id: 'lb-cheese-double', name: 'لحم بعجين بالجبن دبل', price: 4500, tag: 'مميز' },
+          { id: 'lb-plain-double', name: 'لحم بعجين عادي دبل', price: 4000 },
+          { id: 'lb-cheese-egg', name: 'لحم بعجين بالجبن والبيض', price: 3000 },
+          { id: 'lb-cheese-spicy', name: 'لحم بعجين بالجبن سبايسي', price: 3000 },
+          { id: 'lb-cheese', name: 'لحم بعجين بالجبن', price: 2500 },
+          { id: 'lb-plain', name: 'لحم بعجين عادي', price: 2000 }
+        ]
+      },
+      {
+        id: 'sides-drinks',
+        name: 'المقبلات والمشروبات',
+        icon: '🥗',
+        subtitle: 'اختر أنواع المقبلات: صغير (2) • وسط (4) • كبير (5)',
+        items: [
+          { id: 'sd-mezze-sm', name: 'مقبلات صغير', price: 1000, maxSelect: 2, tag: 'اختر نوعين', desc: 'اختر نوعين بالضبط من المقبلات الطازجة' },
+          { id: 'sd-mezze-md', name: 'مقبلات وسط', price: 2000, maxSelect: 4, tag: 'اختر 4 أنواع', desc: 'اختر 4 أنواع بالضبط من المقبلات الطازجة' },
+          { id: 'sd-mezze-lg', name: 'مقبلات كبير', price: 3000, maxSelect: 5, tag: 'اختر 5 أنواع', desc: 'اختر 5 أنواع بالضبط من المقبلات الطازجة' },
+          { id: 'sd-coke-sm', name: 'كوكا كولا صغير', price: 500 },
+          { id: 'sd-pepsi-1l', name: 'بيبسي 1 لتر', price: 500 },
+          { id: 'sd-coke-fam', name: 'كوكا كولا عائلي', price: 1750 }
+        ]
+      }
+    ];
+
+    const MEZZE_TYPES = [
+      'بابا غنوج',
+      'حمص بطحينة',
+      'بيتنجانية',
+      'رمان',
+      'تفاح',
+      'زيتون',
+      'لهانة',
+      'فول',
+      'حلوى الككو',
+      'جاجيك'
+    ];
+
+    const WHATSAPP_NUMBER = '9647712921521';
+    const STORAGE_KEY = 'pizza_haus_smart_cart_v4';
+
+    // App State
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let cart = [];
+    let currentMezzeItem = null;
+    let selectedMezzeTypes = [];
+
+    function formatIQD(amount) {
+      return `${Number(amount).toLocaleString('en-US')} د.ع`;
+    }
+
+    function showToast(message, icon = '✅') {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastText').textContent = message;
+      document.getElementById('toastIcon').textContent = icon;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2600);
+    }
+
+    function saveCart() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      } catch (_) {}
+    }
+
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) cart = parsed;
+        }
+      } catch (_) {
+        cart = [];
+      }
+    }
+
+    // Mezze Modal Logic
+    function openMezzeModal(item) {
+      currentMezzeItem = item;
+      selectedMezzeTypes = [];
+      document.getElementById('mezzeModalTitle').textContent = `${item.name} (${formatIQD(item.price)})`;
+      document.getElementById('mezzeModalSubtitle').textContent = `يجب اختيار ${item.maxSelect} أنواع بالضبط للإضافة إلى السلة`;
+      renderMezzeOptions();
+      const modal = document.getElementById('mezzeModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMezzeModal() {
+      currentMezzeItem = null;
+      selectedMezzeTypes = [];
+      const modal = document.getElementById('mezzeModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function renderMezzeOptions() {
+      if (!currentMezzeItem) return;
+      const limit = currentMezzeItem.maxSelect;
+      const count = selectedMezzeTypes.length;
+      const isComplete = count === limit;
+
+      document.getElementById('mezzeCounterBadge').textContent = `تم اختيار ${count} من ${limit}`;
+      document.getElementById('confirmMezzeBtn').disabled = !isComplete;
+
+      const grid = document.getElementById('mezzeOptionsGrid');
+      grid.innerHTML = MEZZE_TYPES.map(type => {
+        const isSelected = selectedMezzeTypes.includes(type);
+        const isDisabled = !isSelected && count >= limit;
+        return `
+          <button
+            type="button"
+            data-type="${type}"
+            ${isDisabled ? 'disabled' : ''}
+            class="mezze-chip px-3 py-3 rounded-2xl border-2 text-xs sm:text-sm font-extrabold transition flex items-center justify-between gap-2 ${
+              isSelected
+                ? 'bg-[#7f1d1d] text-[#fef3c7] border-[#d97706] shadow-md'
+                : isDisabled
+                  ? 'bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed opacity-60'
+                  : 'bg-white text-[#7f1d1d] border-[#fde68a] hover:border-[#7f1d1d] active:scale-95'
+            }"
+          >
+            <span>${type}</span>
+            <span>${isSelected ? '✅' : '➕'}</span>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.mezze-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.type;
+          if (selectedMezzeTypes.includes(type)) {
+            selectedMezzeTypes = selectedMezzeTypes.filter(t => t !== type);
+          } else if (selectedMezzeTypes.length < limit) {
+            selectedMezzeTypes.push(type);
+          }
+          renderMezzeOptions();
+        });
+      });
+    }
+
+    function confirmMezzeSelection() {
+      if (!currentMezzeItem || selectedMezzeTypes.length !== currentMezzeItem.maxSelect) return;
+
+      const sortedOptions = [...selectedMezzeTypes].sort();
+      const cartKey = `${currentMezzeItem.id}__${sortedOptions.join('|')}`;
+      const existing = cart.find(i => i.cartKey === cartKey);
+
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          cartKey,
+          id: currentMezzeItem.id,
+          name: currentMezzeItem.name,
+          price: currentMezzeItem.price,
+          qty: 1,
+          options: sortedOptions
+        });
+      }
+
+      const addedName = currentMezzeItem.name;
+      saveCart();
+      closeMezzeModal();
+      updateCartUI();
+      renderMenu();
+      showToast(`تمت إضافة "${addedName}" إلى السلة`);
+    }
+
+    // Categories & Menu Rendering
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabs');
+      const tabs = [{ id: 'all', name: 'الكل', icon: '✨' }, ...MENU_CATEGORIES];
+
+      container.innerHTML = tabs.map(tab => {
+        const isActive = activeCategory === tab.id;
+        return `
+          <button
+            type="button"
+            data-cat="${tab.id}"
+            class="cat-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition border ${
+              isActive
+                ? 'bg-[#7f1d1d] text-[#fef3c7] border-[#d97706] shadow-md'
+                : 'bg-white text-[#7f1d1d] border-[#fde68a] hover:border-[#7f1d1d]'
+            }"
+          >
+            <span>${tab.icon}</span>
+            <span>${tab.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.cat-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          renderCategoryTabs();
+          renderMenu();
+        });
+      });
+    }
+
+    function getItemQty(itemId) {
+      return cart.filter(i => i.id === itemId).reduce((sum, i) => sum + i.qty, 0);
+    }
+
+    function renderMenu() {
+      const container = document.getElementById('menuContainer');
+      const emptyState = document.getElementById('emptyState');
+      const titleEl = document.getElementById('currentSectionTitle');
+      const countEl = document.getElementById('resultsCount');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filteredCategories = MENU_CATEGORIES
+        .filter(cat => activeCategory === 'all' || cat.id === activeCategory)
+        .map(cat => ({
+          ...cat,
+          items: cat.items.filter(item => {
+            if (!q) return true;
+            return (
+              item.name.toLowerCase().includes(q) ||
+              cat.name.toLowerCase().includes(q) ||
+              (item.desc && item.desc.toLowerCase().includes(q))
+            );
+          })
+        }))
+        .filter(cat => cat.items.length > 0);
+
+      const currentCatObj = MENU_CATEGORIES.find(c => c.id === activeCategory);
+      titleEl.textContent = activeCategory === 'all' ? 'جميع الأقسام' : `قسم ${currentCatObj.name}`;
+
+      const totalItems = filteredCategories.reduce((acc, c) => acc + c.items.length, 0);
+      countEl.textContent = `${totalItems} صنف متوفر`;
+
+      if (filteredCategories.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      container.innerHTML = filteredCategories.map(cat => `
+        <section class="bg-white/95 rounded-3xl border-2 border-[#fef3c7] shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-l from-[#5c1212] to-[#7f1d1d] text-[#fffbeb] px-5 py-3.5 flex items-center justify-between flex-wrap gap-2 border-b-2 border-[#d97706]">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${cat.icon}</span>
+              <div>
+                <h4 class="text-lg sm:text-xl font-black leading-tight">قسم ${cat.name}</h4>
+                <p class="text-[11px] sm:text-xs text-[#fef3c7]/90">${cat.subtitle}</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold bg-[#d97706]/25 text-[#fef3c7] border border-[#f59e0b]/40 px-2.5 py-1 rounded-full">
+              ${cat.items.length} أصناف
+            </span>
+          </div>
+
+          <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            ${cat.items.map(item => {
+              const qty = getItemQty(item.id);
+              return `
+                <article class="bg-[#fffbeb] hover:bg-[#fef3c7]/70 rounded-2xl border border-[#fde68a] hover:border-[#d97706] p-4 flex flex-col justify-between gap-3 transition shadow-xs">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <h5 class="text-sm sm:text-base font-extrabold text-[#7f1d1d] leading-snug">${item.name}</h5>
+                      ${item.tag ? `<span class="shrink-0 text-[10px] font-black bg-[#d97706]/15 text-[#7f1d1d] border border-[#d97706]/40 px-2 py-0.5 rounded-full">${item.tag}</span>` : ''}
+                    </div>
+                    ${item.desc ? `<p class="text-[11px] text-stone-600 mt-1.5 leading-relaxed">${item.desc}</p>` : ''}
+                  </div>
+
+                  <div class="flex items-center justify-between pt-2 border-t border-[#fde68a]">
+                    <span class="text-sm sm:text-base font-black text-[#7f1d1d]">${formatIQD(item.price)}</span>
+
+                    ${item.maxSelect ? `
+                      <button type="button" data-id="${item.id}" class="add-item-btn bg-[#7f1d1d] hover:bg-[#5c1212] text-[#fffbeb] text-xs font-extrabold px-3.5 py-2 rounded-xl flex items-center gap-1 shadow transition active:scale-95">
+                        <span>🥗</span>
+                        <span>${qty > 0 ? `إضافة (${qty})` : 'اختيار الأنواع'}</span>
+                      </button>
+                    ` : qty > 0 ? `
+                      <div class="flex items-center gap-1.5 bg-[#7f1d1d] text-[#fffbeb] rounded-xl p-1">
+                        <button type="button" data-action="dec" data-id="${item.id}" class="cart-qty-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 font-black text-sm flex items-center justify-center">-</button>
+                        <span class="min-w-[22px] text-center text-xs font-black text-[#fef3c7]">${qty}</span>
+                        <button type="button" data-action="inc" data-id="${item.id}" class="cart-qty-btn w-7 h-7 rounded-lg bg-[#d97706] hover:bg-[#f59e0b] text-white font-black text-sm flex items-center justify-center">+</button>
+                      </div>
+                    ` : `
+                      <button type="button" data-id="${item.id}" class="add-item-btn bg-[#7f1d1d] hover:bg-[#5c1212] text-[#fffbeb] text-xs font-extrabold px-3.5 py-2 rounded-xl flex items-center gap-1 shadow transition active:scale-95">
+                        <span>+</span>
+                        <span>إضافة</span>
+                      </button>
+                    `}
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `).join('');
+
+      container.querySelectorAll('.add-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => addToCart(btn.dataset.id));
+      });
+
+      container.querySelectorAll('.cart-qty-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.id;
+          const action = btn.dataset.action;
+          const existing = cart.find(i => i.id === id && !i.options);
+          if (!existing) return;
+          if (action === 'inc') {
+            existing.qty += 1;
+          } else {
+            existing.qty -= 1;
+            if (existing.qty <= 0) {
+              cart = cart.filter(i => i !== existing);
+            }
+          }
+          saveCart();
+          updateCartUI();
+          renderMenu();
+        });
+      });
+    }
+
+    function findMenuItem(itemId) {
+      for (const cat of MENU_CATEGORIES) {
+        const found = cat.items.find(i => i.id === itemId);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function addToCart(itemId) {
+      const item = findMenuItem(itemId);
+      if (!item) return;
+
+      if (item.maxSelect) {
+        openMezzeModal(item);
+        return;
+      }
+
+      const existing = cart.find(i => i.id === itemId && !i.options);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          cartKey: item.id,
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          qty: 1
+        });
+      }
+      saveCart();
+      updateCartUI();
+      renderMenu();
+      showToast(`تمت إضافة "${item.name}" إلى السلة`);
+    }
+
+    function updateCartUI() {
+      const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+      const grandTotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+      document.getElementById('cartBadge').textContent = totalQty;
+      document.getElementById('floatingCount').textContent = totalQty;
+      document.getElementById('floatingTotal').textContent = formatIQD(grandTotal);
+      document.getElementById('cartGrandTotal').textContent = formatIQD(grandTotal);
+
+      document.getElementById('floatingCartBar').classList.toggle('hidden', totalQty === 0);
+      document.getElementById('sendWhatsappBtn').disabled = cart.length === 0;
+      document.getElementById('copyOrderBtn').disabled = cart.length === 0;
+
+      const list = document.getElementById('cartItemsList');
+      if (cart.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-8 bg-white rounded-2xl border border-dashed border-[#d97706]/50 text-stone-500 space-y-1.5">
+            <div class="text-3xl">🛒</div>
+            <div class="font-bold text-[#7f1d1d] text-sm">السلة فارغة حالياً</div>
+            <p class="text-xs">اختر أصنافك المفضلة من المنيو لبدء طلبك</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = cart.map((item, idx) => `
+        <div class="bg-white rounded-2xl border border-[#fde68a] p-3 shadow-xs space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-sm font-black text-[#7f1d1d]">${item.name}</div>
+              ${item.options && item.options.length ? `
+                <div class="text-[11px] font-bold text-[#7f1d1d] bg-[#fef3c7] border border-[#d97706]/30 rounded-lg px-2 py-1 mt-1 leading-relaxed">
+                  الأنواع: ${item.options.join(' • ')}
+                </div>
+              ` : ''}
+              <div class="text-xs font-bold text-stone-600 mt-1">${formatIQD(item.price)} للقطعة</div>
+            </div>
+            <button type="button" data-idx="${idx}" class="remove-cart-item text-xs text-red-600 hover:bg-red-50 px-2 py-1 rounded-lg font-bold shrink-0">حذف</button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 bg-[#fef3c7] rounded-xl p-1 border border-[#fde68a]">
+              <button type="button" data-idx="${idx}" data-delta="-1" class="drawer-qty w-7 h-7 rounded-lg bg-white hover:bg-stone-100 font-black text-[#7f1d1d]">-</button>
+              <span class="min-w-[24px] text-center text-xs font-black">${item.qty}</span>
+              <button type="button" data-idx="${idx}" data-delta="1" class="drawer-qty w-7 h-7 rounded-lg bg-[#7f1d1d] hover:bg-[#5c1212] text-[#fffbeb] font-black">+</button>
+            </div>
+            <div class="text-sm font-black text-[#7f1d1d]">${formatIQD(item.price * item.qty)}</div>
+          </div>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('.drawer-qty').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const delta = Number(btn.dataset.delta);
+          if (!cart[idx]) return;
+          cart[idx].qty += delta;
+          if (cart[idx].qty <= 0) cart.splice(idx, 1);
+          saveCart();
+          updateCartUI();
+          renderMenu();
+        });
+      });
+
+      list.querySelectorAll('.remove-cart-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cart.splice(Number(btn.dataset.idx), 1);
+          saveCart();
+          updateCartUI();
+          renderMenu();
+        });
+      });
+    }
+
+    function normalizePhone(raw) {
+      return (raw || '').replace(/[^\d+]/g, '').trim();
+    }
+
+    function validatePhone() {
+      const input = document.getElementById('customerPhone');
+      const err = document.getElementById('phoneError');
+      const clean = normalizePhone(input.value);
+      const isValid = clean.length >= 10;
+      err.classList.toggle('hidden', isValid);
+      input.classList.toggle('border-red-500', !isValid);
+      return isValid;
+    }
+
+    function buildOrderMessage() {
+      const name = document.getElementById('customerName').value.trim();
+      const phone = normalizePhone(document.getElementById('customerPhone').value);
+      const addressNotes = document.getElementById('orderAddressNotes').value.trim();
+      const grandTotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+      const lines = [
+        '🍕 *طلب جديد - مطعم بيتزا هاوس*',
+        '--------------------------------'
+      ];
+
+      if (phone) lines.push(`📱 رقم هاتف الزبون: ${phone}`);
+      if (name) lines.push(`👤 اسم الزبون: ${name}`);
+      if (addressNotes) lines.push(`📍 العنوان / الملاحظات: ${addressNotes}`);
+
+      lines.push('', '📋 *الأصناف المطلوبة:*');
+      cart.forEach((item, i) => {
+        lines.push(`${i + 1}. ${item.name} × ${item.qty} = ${formatIQD(item.price * item.qty)}`);
+        if (item.options && item.options.length) {
+          lines.push(`   ↳ الأنواع: ${item.options.join('، ')}`);
+        }
+      });
+
+      lines.push(
+        '',
+        '--------------------------------',
+        `💰 *المجموع الكلي: ${formatIQD(grandTotal)}*`
+      );
+
+      return lines.join('\n');
+    }
+
+    function sendOrderToWhatsApp() {
+      if (cart.length === 0) {
+        showToast('السلة فارغة، أضف أصنافاً أولاً', '⚠️');
+        return;
+      }
+      if (!validatePhone()) {
+        document.getElementById('customerPhone').focus();
+        showToast('يرجى إدخال رقم هاتف الزبون أولاً', '📱');
+        return;
+      }
+
+      const orderText = buildOrderMessage();
+      const waBase = 'https://wa.me/' + WHATSAPP_NUMBER;
+      const waUrl = `${waBase}?text=${encodeURIComponent(orderText)}`;
+
+      const link = document.createElement('a');
+      link.href = waUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('جاري فتح واتساب لإرسال الطلب...', '💬');
+    }
+
+    function copyOrderText() {
+      if (cart.length === 0) {
+        showToast('السلة فارغة حالياً', '⚠️');
+        return;
+      }
+      const text = buildOrderMessage();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ نص الطلب بنجاح!', '📋');
+      } catch (_) {
+        showToast('تعذر النسخ التلقائي، يرجى المحاولة يدوياً', '⚠️');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openCart() {
+      document.getElementById('cartDrawer').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCart() {
+      document.getElementById('cartDrawer').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    // QR Code Modal
+    function generateQRCode(urlText) {
+      const target = document.getElementById('qrcodeCanvas');
+      target.innerHTML = '';
+      const validUrl = (urlText || '').trim() || window.location.href;
+      try {
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(target, {
+            text: validUrl,
+            width: 196,
+            height: 196,
+            colorDark: '#7f1d1d',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        } else {
+          target.innerHTML = `<div class="text-xs font-bold text-[#7f1d1d] p-4 break-all">${validUrl}</div>`;
+        }
+      } catch (_) {
+        target.innerHTML = '<div class="text-xs text-red-600 font-bold p-4">تعذر إنشاء QR لهذا الرابط</div>';
+      }
+    }
+
+    function openQrModal() {
+      const input = document.getElementById('qrUrlInput');
+      if (!input.value) {
+        input.value = window.location.href.startsWith('http')
+          ? window.location.href
+          : 'https://pizza-haus-menu.example.com';
+      }
+      generateQRCode(input.value);
+      const modal = document.getElementById('qrModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeQrModal() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function downloadQRCode() {
+      const canvas = document.querySelector('#qrcodeCanvas canvas');
+      const img = document.querySelector('#qrcodeCanvas img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+      if (!dataUrl) {
+        showToast('تعذر تحميل رمز QR', '⚠️');
+        return;
+      }
+      const link = document.createElement('a');
+      link.download = 'pizza-house-qr-menu.png';
+      link.href = dataUrl;
+      link.click();
+      showToast('تم تحميل رمز QR بنجاح');
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCart();
+      renderCategoryTabs();
+      renderMenu();
+      updateCartUI();
+
+      // Mezze Modal events
+      document.getElementById('closeMezzeBtn').addEventListener('click', closeMezzeModal);
+      document.getElementById('cancelMezzeBtn').addEventListener('click', closeMezzeModal);
+      document.getElementById('mezzeBackdrop').addEventListener('click', closeMezzeModal);
+      document.getElementById('confirmMezzeBtn').addEventListener('click', confirmMezzeSelection);
+
+      // Search events
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !searchQuery.trim());
+        renderMenu();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        renderMenu();
+      });
+
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        activeCategory = 'all';
+        searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderCategoryTabs();
+        renderMenu();
+      });
+
+      // Phone validation feedback
+      document.getElementById('customerPhone').addEventListener('input', () => {
+        if (normalizePhone(document.getElementById('customerPhone').value).length >= 10) {
+          document.getElementById('phoneError').classList.add('hidden');
+          document.getElementById('customerPhone').classList.remove('border-red-500');
+        }
+      });
+
+      // Cart events
+      document.getElementById('openCartBtn').addEventListener('click', openCart);
+      document.getElementById('floatingCartBtn').addEventListener('click', openCart);
+      document.getElementById('closeCartBtn').addEventListener('click', closeCart);
+      document.getElementById('cartBackdrop').addEventListener('click', closeCart);
+      document.getElementById('sendWhatsappBtn').addEventListener('click', sendOrderToWhatsApp);
+      document.getElementById('copyOrderBtn').addEventListener('click', copyOrderText);
+
+      document.getElementById('clearCartBtn').addEventListener('click', () => {
+        cart = [];
+        saveCart();
+        updateCartUI();
+        renderMenu();
+        showToast('تم تفريغ السلة', '🗑️');
+      });
+
+      // QR events
+      document.getElementById('openQrBtn').addEventListener('click', openQrModal);
+      document.getElementById('closeQrBtn').addEventListener('click', closeQrModal);
+      document.getElementById('qrBackdrop').addEventListener('click', closeQrModal);
+      document.getElementById('updateQrBtn').addEventListener('click', () => {
+        generateQRCode(document.getElementById('qrUrlInput').value);
+        showToast('تم تحديث رمز QR');
+      });
+      document.getElementById('downloadQrBtn').addEventListener('click', downloadQRCode);
+      document.getElementById('printQrBtn').addEventListener('click', () => window.print());
+    });
+  </script>
+</body>
+</html>
